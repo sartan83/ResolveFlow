@@ -1,7 +1,7 @@
 
 package com.resolveflow.model;
 
-import java.sql.Timestamp;
+import java.util.Date;
 
 public class CommentBean {
 
@@ -9,7 +9,7 @@ public class CommentBean {
     private int ticketId;
     private int userId;
     private String commentText;
-    private Timestamp commentedAt;
+    private Date commentedAt;
 
     public int getCommentId() {
         return commentId;
@@ -43,11 +43,11 @@ public class CommentBean {
         this.commentText = commentText;
     }
 
-    public Timestamp getCommentedAt() {
+    public Date getCommentedAt() {
         return commentedAt;
     }
 
-    public void setCommentedAt(Timestamp commentedAt) {
+    public void setCommentedAt(Date commentedAt) {
         this.commentedAt = commentedAt;
     }
 }

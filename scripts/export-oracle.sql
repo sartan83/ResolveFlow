@@ -1,0 +1,40 @@
+-- Export ResolveFlow tables from Oracle Database to CSV files
+-- Run with SQLcl or SQL*Plus:
+--   sql system/<password>@//127.0.0.1:1521/free @scripts/export-oracle.sql
+
+SET SQLFORMAT csv
+SET FEEDBACK OFF
+SET HEADING ON
+SET ECHO OFF
+SET TERMOUT OFF
+
+SPOOL oracle-export/users.csv
+SELECT USER_ID, NAME, EMAIL, PASSWORD_HASH, ROLE
+FROM USERS
+ORDER BY USER_ID;
+SPOOL OFF
+
+SPOOL oracle-export/tickets.csv
+SELECT TICKET_ID,
+       TITLE,
+       DESCRIPTION,
+       PRIORITY,
+       STATUS,
+       CREATED_BY,
+       ASSIGNED_TO,
+       TO_CHAR(CREATED_AT AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS CREATED_AT
+FROM TICKETS
+ORDER BY TICKET_ID;
+SPOOL OFF
+
+SPOOL oracle-export/ticket_comments.csv
+SELECT COMMENT_ID,
+       TICKET_ID,
+       USER_ID,
+       COMMENT_TEXT,
+       TO_CHAR(COMMENTED_AT AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS COMMENTED_AT
+FROM TICKET_COMMENTS
+ORDER BY COMMENT_ID;
+SPOOL OFF
+
+EXIT;

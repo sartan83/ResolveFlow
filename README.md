@@ -70,3 +70,8 @@ MONGODB_URI="$MONGODB_URI" "$CATALINA_HOME/bin/catalina.sh" run
 ```
 
 Then open `http://localhost:8080/ResolveFlow/`.
+
+## Demo Video
+End-to-end verification of the migrated application on Apache Tomcat 9 (Java 21) backed by MongoDB 8.0 (employee login, ticket creation, technician login, assignment, Open → In Progress → Resolved → Closed transitions, comments, filters, dashboard counts, and live MongoDB collection inspection):
+
+- [Migration Demo Video](docs/migration-demo.mp4)

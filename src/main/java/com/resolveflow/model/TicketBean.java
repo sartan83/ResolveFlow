@@ -1,7 +1,7 @@
 
 package com.resolveflow.model;
 
-import java.sql.Timestamp;
+import java.util.Date;
 
 public class TicketBean {
 
@@ -12,7 +12,7 @@ public class TicketBean {
     private String status;
     private int createdBy;
     private Integer assignedTo;
-    private Timestamp createdAt;
+    private Date createdAt;
 
     public int getTicketId() {
         return ticketId;
@@ -70,11 +70,11 @@ public class TicketBean {
         this.assignedTo = assignedTo;
     }
 
-    public Timestamp getCreatedAt() {
+    public Date getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Timestamp createdAt) {
+    public void setCreatedAt(Date createdAt) {
         this.createdAt = createdAt;
     }
 }

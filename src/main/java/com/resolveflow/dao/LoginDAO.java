@@ -1,47 +1,39 @@
-
 package com.resolveflow.dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import org.bson.Document;
 
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
 import com.resolveflow.model.UserBean;
-import com.resolveflow.util.DBConnection;
+import com.resolveflow.util.MongoDBUtil;
 
 public class LoginDAO {
 
     public UserBean getUserByEmail(String email) {
-
-        UserBean user = null;
-
-        String sql = "SELECT USER_ID, NAME, EMAIL, "
-                + "PASSWORD_HASH, ROLE "
-                + "FROM USERS WHERE EMAIL = ?";
-
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, email);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    user = new UserBean();
-
-                    user.setUserId(rs.getInt("USER_ID"));
-                    user.setName(rs.getString("NAME"));
-                    user.setEmail(rs.getString("EMAIL"));
-                    user.setPasswordHash(
-                            rs.getString("PASSWORD_HASH"));
-                    user.setRole(rs.getString("ROLE"));
-                }
-            }
-
-        } catch (SQLException e) {
-            e.printStackTrace();
+        if (email == null) {
+            return null;
         }
 
-        return user;
+        try {
+            MongoCollection<Document> users =
+                    MongoDBUtil.getCollection(MongoDBUtil.COLLECTION_USERS);
+            Document doc = users.find(Filters.eq("email", email)).first();
+
+            if (doc == null) {
+                return null;
+            }
+
+            UserBean user = new UserBean();
+            user.setUserId(MongoDBUtil.getInt(doc, "userId"));
+            user.setName(doc.getString("name"));
+            user.setEmail(doc.getString("email"));
+            user.setPasswordHash(doc.getString("passwordHash"));
+            user.setRole(doc.getString("role"));
+            return user;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 }

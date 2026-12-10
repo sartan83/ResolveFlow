@@ -1,0 +1,3 @@
+# Copy to db.properties (ignored by git) or set MONGODB_URI / MONGODB_DATABASE environment variables.
+mongodb.uri=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority&appName=ResolveFlow
+mongodb.database=resolveflow

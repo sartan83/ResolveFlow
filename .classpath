@@ -13,6 +13,9 @@
 	</classpathentry>
 	<classpathentry kind="con" path="org.eclipse.jst.j2ee.internal.web.container"/>
 	<classpathentry kind="con" path="org.eclipse.jst.j2ee.internal.module.container"/>
-	<classpathentry kind="lib" path="src/main/webapp/WEB-INF/lib/ojdbc17.jar"/>
+	<classpathentry kind="lib" path="src/main/webapp/WEB-INF/lib/mongodb-driver-sync-5.2.1.jar"/>
+	<classpathentry kind="lib" path="src/main/webapp/WEB-INF/lib/mongodb-driver-core-5.2.1.jar"/>
+	<classpathentry kind="lib" path="src/main/webapp/WEB-INF/lib/bson-5.2.1.jar"/>
+	<classpathentry kind="lib" path="src/main/webapp/WEB-INF/lib/bson-record-codec-5.2.1.jar"/>
 	<classpathentry kind="output" path="build/classes"/>
 </classpath>

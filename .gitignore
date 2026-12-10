@@ -23,3 +23,5 @@ Thumbs.db
 # Local secrets and environment configuration
 .env
 .env.*
+db.properties
+**/db.properties

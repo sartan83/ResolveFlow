@@ -1,249 +1,243 @@
 package com.resolveflow.dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
+import org.bson.Document;
+import org.bson.conversions.Bson;
+
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
+import com.mongodb.client.model.ReturnDocument;
+import com.mongodb.client.model.Sorts;
+import com.mongodb.client.model.Updates;
+import com.mongodb.client.result.InsertOneResult;
+import com.mongodb.client.result.UpdateResult;
 import com.resolveflow.model.TicketBean;
 import com.resolveflow.util.DBConnection;
 
 public class TicketDAO {
-   
-	public boolean createTicket(TicketBean ticket) {
 
-	    String sql = "INSERT INTO TICKETS "
-	            + "(TITLE, DESCRIPTION, PRIORITY, STATUS, CREATED_BY) "
-	            + "VALUES (?, ?, ?, ?, ?)";
+    private static final String TICKETS_COLLECTION = "tickets";
+    private static final String USERS_COLLECTION = "users";
+    private static final String COUNTERS_COLLECTION = "counters";
+    private static final String TICKET_SEQUENCE_ID = "ticket_id";
 
-	    try (Connection con = DBConnection.getConnection();
-	         PreparedStatement ps = con.prepareStatement(sql)) {
-
-	        ps.setString(1, ticket.getTitle());
-	        ps.setString(2, ticket.getDescription());
-	        ps.setString(3, ticket.getPriority());
-	        ps.setString(4, "OPEN");
-	        ps.setInt(5, ticket.getCreatedBy());
-
-	        return ps.executeUpdate() > 0;
-
-	    } catch (SQLException e) {
-	        e.printStackTrace();
-	        return false;
-	    }
-	}
-	public List<TicketBean> getAllTickets() {
-
-	    List<TicketBean> tickets = new ArrayList<>();
-
-	    String sql = "SELECT TICKET_ID, TITLE, DESCRIPTION, "
-	            + "PRIORITY, STATUS, CREATED_BY, ASSIGNED_TO, CREATED_AT "
-	            + "FROM TICKETS ORDER BY TICKET_ID DESC";
-
-	    try (Connection con = DBConnection.getConnection();
-	         PreparedStatement ps = con.prepareStatement(sql);
-	         ResultSet rs = ps.executeQuery()) {
-
-	        while (rs.next()) {
-	            TicketBean ticket = new TicketBean();
-
-	            ticket.setTicketId(rs.getInt("TICKET_ID"));
-	            ticket.setTitle(rs.getString("TITLE"));
-	            ticket.setDescription(rs.getString("DESCRIPTION"));
-	            ticket.setPriority(rs.getString("PRIORITY"));
-	            ticket.setStatus(rs.getString("STATUS"));
-	            ticket.setCreatedBy(rs.getInt("CREATED_BY"));
-
-	            int assignedTo = rs.getInt("ASSIGNED_TO");
-	            ticket.setAssignedTo(rs.wasNull() ? null : assignedTo);
-
-	            ticket.setCreatedAt(rs.getTimestamp("CREATED_AT"));
-
-	            tickets.add(ticket);
-	        }
-
-	    } catch (SQLException e) {
-	        e.printStackTrace();
-	    }
-
-	    return tickets;
-	}
-	public boolean assignTicket(int ticketId, int technicianId) {
-
-	    String sql =
-	        "UPDATE TICKETS SET ASSIGNED_TO = ? "
-	        + "WHERE TICKET_ID = ? "
-	        + "AND EXISTS ("
-	        + "SELECT 1 FROM USERS "
-	        + "WHERE USER_ID = ? AND ROLE = 'TECHNICIAN'"
-	        + ")";
-
-	    try (Connection con = DBConnection.getConnection();
-	         PreparedStatement ps = con.prepareStatement(sql)) {
-
-	        ps.setInt(1, technicianId);
-	        ps.setInt(2, ticketId);
-	        ps.setInt(3, technicianId);
-
-	        return ps.executeUpdate() > 0;
-
-	    } catch (SQLException e) {
-	        e.printStackTrace();
-	        return false;
-	    }
-	}
-
-
-public boolean updateTicketStatus(int ticketId, String status) {
-    String sql = "UPDATE TICKETS SET STATUS = ? WHERE TICKET_ID = ?";
-
-    try (Connection con = DBConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setString(1, status);
-        ps.setInt(2, ticketId);
-
-        return ps.executeUpdate() > 0;
-
-    } catch (SQLException e) {
-        e.printStackTrace();
-        return false;
+    private int nextTicketId(MongoDatabase db) {
+        MongoCollection<Document> counters = db.getCollection(COUNTERS_COLLECTION);
+        Document updated = counters.findOneAndUpdate(
+                Filters.eq("_id", TICKET_SEQUENCE_ID),
+                Updates.inc("seq", 1),
+                new FindOneAndUpdateOptions()
+                        .upsert(true)
+                        .returnDocument(ReturnDocument.AFTER));
+        return updated.getInteger("seq");
     }
-}
-public List<TicketBean> filterTickets(String status, String priority) {
 
-    List<TicketBean> tickets = new ArrayList<>();
-    String sql = "SELECT TICKET_ID, TITLE, DESCRIPTION, PRIORITY, "
-            + "STATUS, CREATED_BY, ASSIGNED_TO, CREATED_AT "
-            + "FROM TICKETS "
-            + "WHERE (STATUS = ? OR ? IS NULL) "
-            + "AND (PRIORITY = ? OR ? IS NULL) "
-            + "ORDER BY CREATED_AT DESC";
+    private TicketBean toTicketBean(Document doc) {
+        TicketBean ticket = new TicketBean();
+        Integer ticketId = doc.getInteger("ticketId");
+        if (ticketId != null) {
+            ticket.setTicketId(ticketId);
+        }
+        ticket.setTitle(doc.getString("title"));
+        ticket.setDescription(doc.getString("description"));
+        ticket.setPriority(doc.getString("priority"));
+        ticket.setStatus(doc.getString("status"));
 
-    try (Connection con = DBConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setString(1, status);
-        ps.setString(2, status);
-        ps.setString(3, priority);
-        ps.setString(4, priority);
-
-        try (ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                TicketBean ticket = new TicketBean();
-
-                ticket.setTicketId(rs.getInt("TICKET_ID"));
-                ticket.setTitle(rs.getString("TITLE"));
-                ticket.setDescription(rs.getString("DESCRIPTION"));
-                ticket.setPriority(rs.getString("PRIORITY"));
-                ticket.setStatus(rs.getString("STATUS"));
-                ticket.setCreatedBy(rs.getInt("CREATED_BY"));
-
-                int assignedTo = rs.getInt("ASSIGNED_TO");
-                ticket.setAssignedTo(
-                    rs.wasNull() ? null : assignedTo
-                );
-
-                ticket.setCreatedAt(rs.getTimestamp("CREATED_AT"));
-
-                tickets.add(ticket);
-            }
+        Integer createdBy = doc.getInteger("createdBy");
+        if (createdBy != null) {
+            ticket.setCreatedBy(createdBy);
         }
 
-    } catch (SQLException e) {
-        e.printStackTrace();
+        ticket.setAssignedTo(doc.getInteger("assignedTo"));
+
+        Date createdAt = doc.getDate("createdAt");
+        if (createdAt != null) {
+            ticket.setCreatedAt(new Timestamp(createdAt.getTime()));
+        }
+
+        return ticket;
     }
 
-    return tickets;
-}
+    public boolean createTicket(TicketBean ticket) {
+        try {
+            MongoDatabase db = DBConnection.getDatabase();
+            MongoCollection<Document> tickets = db.getCollection(TICKETS_COLLECTION);
 
-public List<TicketBean> getTicketsByUser(int userId, String role) {
+            int ticketId = nextTicketId(db);
+            Date now = new Date();
 
-    List<TicketBean> tickets = new ArrayList<>();
+            Document doc = new Document()
+                    .append("ticketId", ticketId)
+                    .append("title", ticket.getTitle())
+                    .append("description", ticket.getDescription())
+                    .append("priority", ticket.getPriority())
+                    .append("status", "OPEN")
+                    .append("createdBy", ticket.getCreatedBy())
+                    .append("assignedTo", null)
+                    .append("createdAt", now);
 
-    String sql;
+            InsertOneResult result = tickets.insertOne(doc);
+            if (result.wasAcknowledged()) {
+                ticket.setTicketId(ticketId);
+                ticket.setStatus("OPEN");
+                ticket.setCreatedAt(new Timestamp(now.getTime()));
+                return true;
+            }
+            return false;
 
-    if ("EMPLOYEE".equals(role)) {
-        sql = "SELECT * FROM TICKETS WHERE CREATED_BY = ? "
-            + "ORDER BY CREATED_AT DESC";
-    } else if ("TECHNICIAN".equals(role)) {
-        sql = "SELECT * FROM TICKETS "
-            + "WHERE ASSIGNED_TO = ? OR ASSIGNED_TO IS NULL "
-            + "ORDER BY CREATED_AT DESC";
-    } else {
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<TicketBean> getAllTickets() {
+        List<TicketBean> tickets = new ArrayList<>();
+
+        try {
+            MongoCollection<Document> collection =
+                    DBConnection.getDatabase().getCollection(TICKETS_COLLECTION);
+
+            for (Document doc : collection.find().sort(Sorts.descending("ticketId"))) {
+                tickets.add(toTicketBean(doc));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         return tickets;
     }
 
-    try (Connection con = DBConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
+    public boolean assignTicket(int ticketId, int technicianId) {
+        try {
+            MongoDatabase db = DBConnection.getDatabase();
+            MongoCollection<Document> users = db.getCollection(USERS_COLLECTION);
 
-        ps.setInt(1, userId);
+            Document technician = users.find(
+                    Filters.and(
+                            Filters.eq("userId", technicianId),
+                            Filters.eq("role", "TECHNICIAN")))
+                    .first();
 
-        try (ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                TicketBean ticket = new TicketBean();
-
-                ticket.setTicketId(rs.getInt("TICKET_ID"));
-                ticket.setTitle(rs.getString("TITLE"));
-                ticket.setDescription(rs.getString("DESCRIPTION"));
-                ticket.setPriority(rs.getString("PRIORITY"));
-                ticket.setStatus(rs.getString("STATUS"));
-                ticket.setCreatedBy(rs.getInt("CREATED_BY"));
-
-                int assignedTo = rs.getInt("ASSIGNED_TO");
-                ticket.setAssignedTo(
-                    rs.wasNull() ? null : assignedTo
-                );
-
-                ticket.setCreatedAt(rs.getTimestamp("CREATED_AT"));
-
-                tickets.add(ticket);
+            if (technician == null) {
+                return false;
             }
+
+            MongoCollection<Document> tickets = db.getCollection(TICKETS_COLLECTION);
+            UpdateResult result = tickets.updateOne(
+                    Filters.eq("ticketId", ticketId),
+                    Updates.set("assignedTo", technicianId));
+
+            return result.getMatchedCount() > 0;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateTicketStatus(int ticketId, String status) {
+        try {
+            MongoCollection<Document> tickets =
+                    DBConnection.getDatabase().getCollection(TICKETS_COLLECTION);
+
+            UpdateResult result = tickets.updateOne(
+                    Filters.eq("ticketId", ticketId),
+                    Updates.set("status", status));
+
+            return result.getMatchedCount() > 0;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<TicketBean> filterTickets(String status, String priority) {
+        List<TicketBean> tickets = new ArrayList<>();
+
+        try {
+            MongoCollection<Document> collection =
+                    DBConnection.getDatabase().getCollection(TICKETS_COLLECTION);
+
+            List<Bson> filters = new ArrayList<>();
+            if (status != null) {
+                filters.add(Filters.eq("status", status));
+            }
+            if (priority != null) {
+                filters.add(Filters.eq("priority", priority));
+            }
+
+            Bson query = filters.isEmpty() ? new Document() : Filters.and(filters);
+
+            for (Document doc : collection.find(query).sort(Sorts.descending("createdAt"))) {
+                tickets.add(toTicketBean(doc));
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-    } catch (SQLException e) {
-        e.printStackTrace();
+        return tickets;
     }
 
-    return tickets;
-}
+    public List<TicketBean> getTicketsByUser(int userId, String role) {
+        List<TicketBean> tickets = new ArrayList<>();
 
-public int getTicketCountByStatus(
-        int userId, String role, String status) {
-
-    String sql;
-
-    if ("EMPLOYEE".equals(role)) {
-        sql = "SELECT COUNT(*) FROM TICKETS "
-            + "WHERE CREATED_BY = ? AND STATUS = ?";
-    } else if ("TECHNICIAN".equals(role)) {
-        sql = "SELECT COUNT(*) FROM TICKETS "
-            + "WHERE (ASSIGNED_TO = ? OR ASSIGNED_TO IS NULL) "
-            + "AND STATUS = ?";
-    } else {
-        return 0;
-    }
-
-    try (Connection con = DBConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
-
-        ps.setInt(1, userId);
-        ps.setString(2, status);
-
-        try (ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
+        Bson filter;
+        if ("EMPLOYEE".equals(role)) {
+            filter = Filters.eq("createdBy", userId);
+        } else if ("TECHNICIAN".equals(role)) {
+            filter = Filters.or(
+                    Filters.eq("assignedTo", userId),
+                    Filters.eq("assignedTo", null));
+        } else {
+            return tickets;
         }
 
-    } catch (SQLException e) {
-        e.printStackTrace();
+        try {
+            MongoCollection<Document> collection =
+                    DBConnection.getDatabase().getCollection(TICKETS_COLLECTION);
+
+            for (Document doc : collection.find(filter).sort(Sorts.descending("createdAt"))) {
+                tickets.add(toTicketBean(doc));
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return tickets;
     }
 
-    return 0;
-}
+    public int getTicketCountByStatus(int userId, String role, String status) {
+        Bson roleFilter;
+        if ("EMPLOYEE".equals(role)) {
+            roleFilter = Filters.eq("createdBy", userId);
+        } else if ("TECHNICIAN".equals(role)) {
+            roleFilter = Filters.or(
+                    Filters.eq("assignedTo", userId),
+                    Filters.eq("assignedTo", null));
+        } else {
+            return 0;
+        }
 
+        try {
+            MongoCollection<Document> collection =
+                    DBConnection.getDatabase().getCollection(TICKETS_COLLECTION);
 
+            Bson filter = Filters.and(roleFilter, Filters.eq("status", status));
+            return (int) collection.countDocuments(filter);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return 0;
+        }
+    }
 }

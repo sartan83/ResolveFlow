@@ -13,21 +13,21 @@ ResolveFlow is a role-based IT service desk web application that helps employees
 - Dashboard with ticket status counts
 
 ## Technology Stack
-- **Backend:** Java, Servlets, JDBC
+- **Backend:** Java 21, Servlets (Java EE 8 / `javax.servlet`), MongoDB Java Driver (`mongodb-driver-sync` 5.2.1)
 - **Frontend:** JSP, HTML, CSS, JavaScript
-- **Database:** Oracle Database
-- **Server:** Apache Tomcat 9
-- **IDE:** Eclipse
+- **Database:** MongoDB Atlas (`resolveflow` database: `users`, `tickets`, `ticket_comments`, `counters`)
+- **Server:** Apache Tomcat 9 (running on Java 21 JDK)
+- **IDE:** Eclipse WST
 
 ## Architecture
-JSP pages → Servlets → Service layer → DAO layer → Oracle Database
+JSP pages → Servlets → Service layer → DAO layer → MongoDB Atlas
 
 ## Setup
-1. Clone or download this repository.
-2. Import the project into Eclipse.
-3. Configure Apache Tomcat 9.
-4. Configure the Oracle JDBC connection in the database connection utility.
-5. Create the required database tables.
-6. Configure your local database credentials and run the application.
+1. Clone this repository and import into Eclipse (or build from the command line with JDK 21).
+2. Configure Apache Tomcat 9 running on a Java 21 JDK.
+3. Configure MongoDB Atlas (database `resolveflow`) via environment variable `MONGODB_URI` (and optionally `MONGODB_DATABASE`, defaulting to `resolveflow`), or copy `db.properties.example` to `db.properties` (ignored by Git).
+4. Verify connectivity with `com.resolveflow.util.TestConnection`.
+5. Seed initial employee/technician accounts and counters with `com.resolveflow.util.SeedDatabase`.
+6. Deploy to Apache Tomcat 9 and open `http://localhost:8080/ResolveFlow/`.
 
-**Note:** Database credentials must be configured locally and should not be committed to GitHub.
+**Note:** Database credentials must be configured locally via `MONGODB_URI` or `db.properties` and must never be committed to GitHub.
